@@ -125,9 +125,17 @@ fails before it gets a txid, run it again: it reuses the saved key ID.
 The lock transaction is about 189 KB, so its fee is larger than the WOTS+ lock.
 The locking script holds up to about 4,200 SHA-256 operations; the spend runs
 the ones that its signature selects. The Go integration
-suite in Rúnar spends this script on a regtest node. A mainnet run is not
-recorded yet. Broadcast policy for a spend of a script this size is not
-confirmed on mainnet, so lock a small amount first.
+suite in Rúnar spends this script on a regtest node. The run below spent it on
+mainnet. Lock a small amount: this is a demo, not a wallet.
+
+### Mainnet run on 2026-12-08
+
+| Step | Transaction | Size |
+| --- | --- | --- |
+| Lock 1,000 sats | [a28f63fa…cf7f](https://whatsonchain.com/tx/a28f63fa5a5756eec598dd7845c8921bf5eb4155328838beee2ab63229cacf7f) | 188,836 bytes |
+| Spend | [f8054eef…2a64](https://whatsonchain.com/tx/f8054eef217bcf9e598283b3dbde95e105f50629633040be69d9cd0b80b12a64) | 8,147 bytes, 7,999-byte unlock |
+
+`runs/2026-12-08-sphincs-mainnet.json` is the state file of that run.
 
 ## Vendored template
 
