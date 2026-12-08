@@ -1,3 +1,5 @@
 node_modules/
 pq-wallet-state.json
 pq-wallet-state.json.tmp
+sphincs-wallet-state.json
+sphincs-wallet-state.json.tmp

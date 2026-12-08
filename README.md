@@ -82,8 +82,50 @@ the spend locally before it calls `signAction`.
 
 `runs/2026-12-07-mainnet.json` is the state file of that run.
 
+## SLH-DSA (SPHINCS+) output
+
+`sphincs-wallet-demo.mjs` does the same lock and spend with the Rúnar
+`SPHINCSWallet` contract: ECDSA + SLH-DSA-SHA2-128s. SLH-DSA (FIPS 205, formerly
+SPHINCS+) is a hash-based signature. Unlike WOTS+, one key can sign many
+messages.
+
+| | WOTS+ | SLH-DSA-SHA2-128s |
+| --- | --- | --- |
+| Locking script | 19,636 bytes | 188,631 bytes |
+| Unlocking script | at most 2,320 bytes | at most 8,000 bytes |
+| Signatures per key | 1 | many |
+
+The wallet derives the ECDSA key and three 16-byte SLH-DSA seeds (SK.seed,
+SK.prf, PK.seed) under protocol `[2, 'sphincs wallet demo']` and a new key ID.
+The seeds are wallet HMACs cut to 16 bytes. Signing takes about 3 seconds.
+
+The contract signs the raw ECDSA checksig bytes with the FIPS 205 internal
+interface (`slh_sign_internal`). A signer that only offers the external
+interface, which adds a `0x00 || len(ctx) || ctx` prefix, does not make a valid
+signature for this script.
+
+```bash
+npm run sphincs:selftest
+```
+
+```bash
+npm run sphincs:lock -- --sats 1000
+```
+
+```bash
+npm run sphincs:unlock
+```
+
+`npm run sphincs:status` prints the state in `sphincs-wallet-state.json`. The
+options are the same as for the WOTS+ script.
+
+The lock transaction is about 189 KB, so its fee is larger than the WOTS+ lock.
+The spend executes about 4,000 SHA-256 operations in script. The Go integration
+suite in Rúnar spends this script on a regtest node. A mainnet run is not
+recorded yet.
+
 ## Vendored template
 
 The template is not on npm yet, so `vendor/bsv-templates-post-quantum-wallet/`
-holds the built files from the pull request. Its README tells you how to change
+holds the built files from the pull request. `vendor/runar-sphincs-wallet/` holds the SLH-DSA template and signer from Rúnar. Its README tells you how to change
 to the npm package after a release. Its licence files apply to that folder.

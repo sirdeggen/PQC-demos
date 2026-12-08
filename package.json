@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Lock and spend a post-quantum ECDSA + WOTS+ output on BSV mainnet with WalletClient",
+  "description": "Lock and spend post-quantum ECDSA + WOTS+ and ECDSA + SLH-DSA outputs on BSV mainnet with WalletClient",
   "engines": {
     "node": ">=22"
   },
@@ -11,7 +11,11 @@
     "selftest": "node pq-wallet-demo.mjs selftest",
     "lock": "node pq-wallet-demo.mjs lock",
     "unlock": "node pq-wallet-demo.mjs unlock",
-    "status": "node pq-wallet-demo.mjs status"
+    "status": "node pq-wallet-demo.mjs status",
+    "sphincs:selftest": "node sphincs-wallet-demo.mjs selftest",
+    "sphincs:lock": "node sphincs-wallet-demo.mjs lock",
+    "sphincs:unlock": "node sphincs-wallet-demo.mjs unlock",
+    "sphincs:status": "node sphincs-wallet-demo.mjs status"
   },
   "dependencies": {
     "@bsv/sdk": "^4.2.2"
