@@ -82,8 +82,63 @@ the spend locally before it calls `signAction`.
 
 `runs/2026-12-07-mainnet.json` is the state file of that run.
 
+## SLH-DSA (SPHINCS+) output
+
+`sphincs-wallet-demo.mjs` does the same lock and spend with the Rúnar
+`SPHINCSWallet` contract: ECDSA + SLH-DSA-SHA2-128s. SLH-DSA (FIPS 205, formerly
+SPHINCS+) is a hash-based signature. Unlike WOTS+, one key can sign many
+messages.
+
+| | WOTS+ | SLH-DSA-SHA2-128s |
+| --- | --- | --- |
+| Locking script | 19,636 bytes | 188,631 bytes |
+| Unlocking script | at most 2,320 bytes | at most 8,000 bytes |
+| Signatures per key | 1 | many |
+
+The wallet derives the ECDSA key and three 16-byte SLH-DSA seeds (SK.seed,
+SK.prf, PK.seed) under protocol `[2, 'sphincs wallet demo']` and a new key ID.
+The seeds are wallet HMACs cut to 16 bytes. Signing takes about 3 seconds.
+
+The contract signs the raw ECDSA checksig bytes with the FIPS 205 internal
+interface (`slh_sign_internal`). A signer that only offers the external
+interface, which adds a `0x00 || len(ctx) || ctx` prefix, does not make a valid
+signature for this script.
+
+```bash
+npm run sphincs:selftest
+```
+
+```bash
+npm run sphincs:lock -- --sats 1000
+```
+
+```bash
+npm run sphincs:unlock
+```
+
+`npm run sphincs:status` prints the state in `sphincs-wallet-state.json`. The
+options are the same as for the WOTS+ script. If `signAction` fails,
+`npm run sphincs:unlock` sends the saved spend again, and
+`npm run sphincs:unlock -- --rebuild` builds and signs a new spend. If `lock`
+fails before it gets a txid, run it again: it reuses the saved key ID.
+
+The lock transaction is about 189 KB, so its fee is larger than the WOTS+ lock.
+The locking script holds up to about 4,200 SHA-256 operations; the spend runs
+the ones that its signature selects. The Go integration
+suite in Rúnar spends this script on a regtest node. The run below spent it on
+mainnet. Lock a small amount: this is a demo, not a wallet.
+
+### Mainnet run on 2026-12-08
+
+| Step | Transaction | Size |
+| --- | --- | --- |
+| Lock 1,000 sats | [a28f63fa…cf7f](https://whatsonchain.com/tx/a28f63fa5a5756eec598dd7845c8921bf5eb4155328838beee2ab63229cacf7f) | 188,836 bytes |
+| Spend | [f8054eef…2a64](https://whatsonchain.com/tx/f8054eef217bcf9e598283b3dbde95e105f50629633040be69d9cd0b80b12a64) | 8,147 bytes, 7,999-byte unlock |
+
+`runs/2026-12-08-sphincs-mainnet.json` is the state file of that run.
+
 ## Vendored template
 
 The template is not on npm yet, so `vendor/bsv-templates-post-quantum-wallet/`
-holds the built files from the pull request. Its README tells you how to change
+holds the built files from the pull request. `vendor/runar-sphincs-wallet/` holds the SLH-DSA template and signer from Rúnar. Its README tells you how to change
 to the npm package after a release. Its licence files apply to that folder.
