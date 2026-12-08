@@ -1,3 +1,8 @@
+// Licence: adapted from the ts-stack PostQuantumWallet template in
+// ../bsv-templates-post-quantum-wallet/, under the licences in that folder
+// (LICENSE, LICENSES/). The locking script and signer it loads are Rúnar code
+// under the MIT licence in ./LICENSE.
+//
 // Hybrid ECDSA + SLH-DSA-SHA2-128s output from the Runar SPHINCSWallet contract.
 //
 // The locking script commits to HASH160 of a compressed secp256k1 public key

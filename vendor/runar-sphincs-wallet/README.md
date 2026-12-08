@@ -12,4 +12,6 @@
   `../bsv-templates-post-quantum-wallet/signing-context.js` for the BIP-143
   preimage.
 
-The Rúnar files are under the MIT licence in `LICENSE`.
+`SPHINCSWallet.artifact.js` and `slh-dsa.js` are Rúnar files under the MIT
+licence in `LICENSE`. `SPHINCSWallet.js` is adapted from the ts-stack template
+in `../bsv-templates-post-quantum-wallet/`, under the licences in that folder.

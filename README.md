@@ -117,12 +117,17 @@ npm run sphincs:unlock
 ```
 
 `npm run sphincs:status` prints the state in `sphincs-wallet-state.json`. The
-options are the same as for the WOTS+ script.
+options are the same as for the WOTS+ script. If `signAction` fails,
+`npm run sphincs:unlock` sends the saved spend again, and
+`npm run sphincs:unlock -- --rebuild` builds and signs a new spend. If `lock`
+fails before it gets a txid, run it again: it reuses the saved key ID.
 
 The lock transaction is about 189 KB, so its fee is larger than the WOTS+ lock.
-The spend executes about 4,000 SHA-256 operations in script. The Go integration
+The locking script holds up to about 4,200 SHA-256 operations; the spend runs
+the ones that its signature selects. The Go integration
 suite in Rúnar spends this script on a regtest node. A mainnet run is not
-recorded yet.
+recorded yet. Broadcast policy for a spend of a script this size is not
+confirmed on mainnet, so lock a small amount first.
 
 ## Vendored template
 

@@ -8,7 +8,7 @@
 //   node sphincs-wallet-demo.mjs unlock              spends the PQ output back to the wallet
 //
 // Options: --state <file> (default ./sphincs-wallet-state.json), --substrate <auto|json-api|...>,
-//          --originator <domain> (default localhost), --allow-testnet.
+//          --originator <domain> (default localhost), --allow-testnet, --rebuild (unlock only).
 //
 // Key material: the ECDSA key and the three SLH-DSA seeds come from the wallet
 // (getPublicKey / createSignature / createHmac) under one protocol ID and one
@@ -239,14 +239,17 @@ function expectReject(run, label) {
 
 async function lock() {
   const existing = readState()
-  if (existing && !existing.spentTxid) {
+  if (existing?.txid && !existing.spentTxid) {
     throw new Error(`${STATE_FILE} holds an unspent PQ output. Run unlock first, or pass --state <new file>.`)
   }
+  // A saved key ID with no txid means an earlier createAction failed: reuse that key ID.
+  const retryKeyID = existing && !existing.txid ? existing.keyID : undefined
   const satoshis = Number(option('sats', '1000'))
   if (!Number.isSafeInteger(satoshis) || satoshis < 1) throw new Error('--sats must be a positive integer')
 
   const { wallet, network } = await connectWallet()
-  const keyID = `sphincs-${new Date().toISOString().slice(0, 10)}-${randomBytes(6).toString('hex')}`
+  const keyID = retryKeyID ?? `sphincs-${new Date().toISOString().slice(0, 10)}-${randomBytes(6).toString('hex')}`
+  if (retryKeyID) console.log(`Reusing key ID ${keyID} from an earlier lock that did not complete.`)
   const keys = await deriveKeys(wallet, keyID)
   const lockingScript = lockingScriptFor(keys)
   const lockingScriptHex = lockingScript.toHex()
@@ -303,6 +306,12 @@ async function unlock() {
   const { wallet } = await connectWallet()
 
   // A signed spend exists: resubmit it, so the wallet keeps one spend of the output.
+  // SLH-DSA can sign again, so --rebuild drops the saved spend and builds a new one.
+  if (state.spend && flag('rebuild')) {
+    console.log('Dropping the saved spend. Building a new one.')
+    delete state.spend
+    writeState(state)
+  }
   if (state.spend) {
     console.log('A signed spend exists for this output. Resubmitting it unchanged.')
     return await submitSpend(wallet, state)
@@ -372,7 +381,7 @@ async function submitSpend(wallet, state) {
       options: { acceptDelayedBroadcast: false }
     })
   } catch (error) {
-    console.error('signAction failed. Run unlock again to resubmit the same bytes.')
+    console.error('signAction failed. Run unlock again to resubmit the same bytes, or unlock --rebuild to build a new spend.')
     throw error
   }
   state.spentTxid = signed.txid
@@ -402,7 +411,7 @@ function status() {
 
 const commands = { selftest, lock, unlock, status }
 if (!commands[command]) {
-  console.log('Usage: node sphincs-wallet-demo.mjs <selftest|lock|unlock|status> [--sats N] [--state file] [--substrate auto] [--originator localhost] [--allow-testnet]')
+  console.log('Usage: node sphincs-wallet-demo.mjs <selftest|lock|unlock|status> [--sats N] [--state file] [--substrate auto] [--originator localhost] [--allow-testnet] [--rebuild]')
   process.exit(1)
 }
 try {
